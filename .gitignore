@@ -1,0 +1,30 @@
+# Build
+.gradle/
+build/
+out/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Local / OS
+.DS_Store
+Thumbs.db
+*.log
+last-test.log
+
+# Env / secrets
+.env
+.env.local
+
+# Demo / test outputs
+runs/
+**/demo-out/
+
+# Upstream Python reference (clone separately if needed)
+harness2/
