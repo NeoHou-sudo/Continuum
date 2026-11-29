@@ -126,8 +126,35 @@ open class DemoAdapter(private val root: Path) : BenchmarkAdapter {
 
     var scoreFn: ((Path, String) -> Map<String, Any?>)? = null
 
-    override fun score(runDir: Path, taskId: String): Map<String, Any?> =
-        scoreFn?.invoke(runDir, taskId) ?: emptyMap()
+    /**
+     * Portable demo judge: one criterion — deliverable matches the signed-sum gold.
+     * Base script (positive-only filter) fails; a correctly adapted script passes.
+     */
+    override fun score(runDir: Path, taskId: String): Map<String, Any?> {
+        scoreFn?.let { return it(runDir, taskId) }
+        if (!delivered(runDir)) {
+            return mapOf(
+                "n_passed" to 0,
+                "n_criteria" to 1,
+                "all_pass" to false,
+                "metric" to "demo_signed_total",
+            )
+        }
+        val got = deliverableText(runDir).replace("\r\n", "\n").trim()
+        val want = expectedTotalLine(taskId).trim()
+        val pass = got == want
+        return mapOf(
+            "n_passed" to if (pass) 1 else 0,
+            "n_criteria" to 1,
+            "all_pass" to pass,
+            "metric" to "demo_signed_total",
+            "expected" to want,
+            "got" to got,
+        )
+    }
+
+    fun expectedTotalLine(taskId: String): String =
+        "Total: %.2f".format(signedLedgerSum(taskFiles(taskId).resolve("ledger.csv")).toDouble())
 
     private fun resolvePython(): String {
         for (candidate in listOf("py", "python3", "python")) {
@@ -191,7 +218,9 @@ open class DemoProposer : Proposer {
         return reply
     }
 
-    private fun sumLedger(csv: Path): BigDecimal =
-        csv.readText().lineSequence().drop(1).filter { it.isNotBlank() }
-            .fold(BigDecimal.ZERO) { acc, line -> acc + BigDecimal(line.trim()) }
+    private fun sumLedger(csv: Path): BigDecimal = signedLedgerSum(csv)
 }
+
+fun signedLedgerSum(csv: Path): BigDecimal =
+    csv.readText().lineSequence().drop(1).filter { it.isNotBlank() }
+        .fold(BigDecimal.ZERO) { acc, line -> acc + BigDecimal(line.trim()) }

@@ -17,6 +17,8 @@ class CliHelpTest {
     fun reportHelpExitsZero() {
         val out = captureStdout { assertEquals(0, runReport(arrayOf("--help"))) }
         assertTrue("Usage: continuum-report" in out)
+        assertTrue("--bases" in out)
+        assertTrue("--verify-gold" in out)
     }
 
     private fun captureStdout(block: () -> Unit): String {

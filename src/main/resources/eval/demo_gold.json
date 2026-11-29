@@ -1,0 +1,24 @@
+{
+  "bench": "demo",
+  "metric": "demo_signed_total",
+  "protocol": "refine -> blind-select -> judge -> report (+ bases)",
+  "tasks": {
+    "ledger-1": {
+      "expected_total": "Total: 85.15",
+      "base_passes": false,
+      "refined_passes": true
+    },
+    "ledger-2": {
+      "expected_total": "Total: 20.25",
+      "base_passes": false,
+      "refined_passes": true
+    }
+  },
+  "targets": {
+    "refined_mean_score_pct": 100.0,
+    "base_mean_score_pct": 0.0,
+    "min_uplift_pct": 100.0,
+    "all_selections_graded": true,
+    "no_base_picks": true
+  }
+}

@@ -1,8 +1,14 @@
 package continuum.core
 
+import com.google.gson.GsonBuilder
+import com.google.gson.reflect.TypeToken
 import java.nio.file.Path
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import kotlin.io.path.createDirectories
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 
 fun hasGrade(nPassed: Int?, nCriteria: Int?): Boolean =
     nPassed != null && nCriteria != null && nCriteria > 0
@@ -111,4 +117,78 @@ fun judgeSelections(
     } finally {
         pool.shutdownNow()
     }
+}
+
+fun scoredToMap(row: Scored): Map<String, Any?> = linkedMapOf(
+    "task_id" to row.taskId,
+    "mode" to row.mode,
+    "k" to row.k,
+    "label" to row.label,
+    "run_id" to row.runId,
+    "chosen_is_base" to row.chosenIsBase,
+    "selected_at" to row.selectedAt,
+    "n_passed" to row.nPassed,
+    "n_criteria" to row.nCriteria,
+    "all_pass" to row.allPass,
+    "raw" to row.raw,
+    "error" to row.error,
+    "frac" to row.frac,
+    "graded" to row.graded,
+)
+
+fun writeScored(rows: List<Scored>, path: Path): Path {
+    path.parent?.createDirectories()
+    val gson = GsonBuilder().setPrettyPrinting().create()
+    path.writeText(gson.toJson(rows.map { scoredToMap(it) }) + "\n")
+    return path
+}
+
+fun loadScored(path: Path): List<Scored> {
+    if (!path.isRegularFile()) return emptyList()
+    val type = object : TypeToken<List<Map<String, Any?>>>() {}.type
+    val raw: List<Map<String, Any?>> = GsonBuilder().create().fromJson(path.readText(), type) ?: return emptyList()
+    return raw.map { m ->
+        Scored(
+            taskId = m["task_id"]?.toString().orEmpty(),
+            mode = (m["mode"] ?: m["arm"])?.toString().orEmpty(),
+            k = (m["k"] as? Number)?.toInt() ?: 0,
+            label = m["label"]?.toString().orEmpty(),
+            runId = m["run_id"]?.toString().orEmpty(),
+            chosenIsBase = m["chosen_is_base"] == true,
+            selectedAt = m["selected_at"]?.toString().orEmpty(),
+            nPassed = (m["n_passed"] as? Number)?.toInt(),
+            nCriteria = (m["n_criteria"] as? Number)?.toInt(),
+            allPass = m["all_pass"] == true,
+            raw = (m["raw"] as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value } ?: emptyMap(),
+            error = m["error"]?.toString().orEmpty(),
+        )
+    }
+}
+
+/** Keep a graded row when a re-judge of the same selection fails (upstream merge rule). */
+fun mergeJudged(old: List<Scored>, new: List<Scored>): List<Scored> {
+    val byKey = linkedMapOf<Triple<String, String, Int>, Scored>()
+    for (r in old) byKey[Triple(r.taskId, r.mode, r.k)] = r
+    for (r in new) {
+        val key = Triple(r.taskId, r.mode, r.k)
+        val prev = byKey[key]
+        if (
+            prev != null &&
+            prev.runId == r.runId &&
+            prev.selectedAt == r.selectedAt &&
+            prev.graded &&
+            !r.graded &&
+            !r.error.startsWith("selection")
+        ) {
+            continue
+        }
+        byKey[key] = r
+    }
+    return byKey.values.sortedWith(compareBy({ it.taskId }, { it.mode }, { it.k }))
+}
+
+fun meanScorePct(rows: List<Scored>): Double? {
+    val good = rows.filter { it.graded }
+    if (good.isEmpty()) return null
+    return ((good.mapNotNull { it.frac }.average()) * 10000).toInt() / 100.0
 }

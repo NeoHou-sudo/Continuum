@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Continuum">
+  <defs>
+    <linearGradient id="g" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B3D4A"/>
+      <stop offset="55%" stop-color="#1F7A8C"/>
+      <stop offset="100%" stop-color="#E8A87C"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#F7F4EF"/>
+  <path d="M28 78c10-28 28-44 36-44s26 16 36 44" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M28 50c10 28 28 44 36 44s26-16 36-44" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="64" cy="64" r="8" fill="#0B3D4A"/>
+</svg>

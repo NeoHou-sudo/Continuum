@@ -26,5 +26,5 @@ last-test.log
 runs/
 **/demo-out/
 
-# Upstream Python reference (clone separately if needed)
-harness2/
+# Optional local reference checkout (not part of Continuum)
+upstream-ref/

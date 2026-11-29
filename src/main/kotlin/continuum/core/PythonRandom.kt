@@ -4,7 +4,7 @@ import java.math.BigInteger
 import java.security.MessageDigest
 
 /**
- * Python 3 [random.Random] (MT19937) for cross-language parity with harness2 selection shuffles.
+ * Python 3 [random.Random] (MT19937) so selection shuffles match the historical Python reference.
  */
 class PythonRandom {
     private val state = IntArray(N)
